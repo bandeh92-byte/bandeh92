@@ -1,7 +1,7 @@
 name: edu_app
 description: سامانه مدیریت آموزشی
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -12,6 +12,17 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   shamsi_date: any
+  shared_preferences: ^2.2.2
+  pdf: ^3.10.8
+  path_provider: ^2.1.1
+  share_plus: ^7.2.1
+  excel: ^4.0.6
+  file_picker: ^6.1.1
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
+        - asset: assets/fonts/Vazirmatn-Bold.ttf
