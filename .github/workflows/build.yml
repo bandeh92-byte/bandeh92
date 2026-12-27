@@ -21,11 +21,22 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
+      - name: Download Vazirmatn fonts
+        run: |
+          mkdir -p assets/fonts
+          curl -fL -o assets/fonts/Vazirmatn-Regular.ttf "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Regular.ttf" || curl -fL -o assets/fonts/Vazirmatn-Regular.ttf "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Regular.ttf"
+          curl -fL -o assets/fonts/Vazirmatn-Bold.ttf "https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/fonts/ttf/Vazirmatn-Bold.ttf" || curl -fL -o assets/fonts/Vazirmatn-Bold.ttf "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Bold.ttf"
+
+      - name: Generate Android project safely
+        run: |
+          cp pubspec.yaml pubspec.yaml.bak
+          cp lib/main.dart lib/main.dart.bak
+          flutter create --platforms=android --project-name edu_app .
+          mv pubspec.yaml.bak pubspec.yaml
+          mv lib/main.dart.bak lib/main.dart
+
       - name: Get packages
         run: flutter pub get
-
-      - name: Generate Android project
-        run: flutter create --platforms=android .
 
       - name: Build APK
         run: flutter build apk --release
