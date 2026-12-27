@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:excel/excel.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -19,7 +19,8 @@ void main() async {
   runApp(const EduApp());
 }
 
-// ==================== Utils ====================
+// ==================== Utilities ====================
+
 String toPersianNum(dynamic n) {
   const d = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
   return n.toString().split('').map((c) {
@@ -31,36 +32,43 @@ String toPersianNum(dynamic n) {
 String dateKey(Jalali j) =>
     '${j.year}-${j.month.toString().padLeft(2, '0')}-${j.day.toString().padLeft(2, '0')}';
 
+DateTime jalaliToDateTime(Jalali j) {
+  final g = j.toGregorian();
+  return DateTime(g.year, g.month, g.day);
+}
+
 String formatJalali(Jalali j) {
-  const m = [
+  const months = [
     'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
     'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'
   ];
-  const wd = [
-    'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه'
-  ];
-  final g = j.toGregorian();
-  final w = wd[(g.weekday - 1) % 7];
-  return '$w، ${toPersianNum(j.day)} ${m[j.month - 1]} ${toPersianNum(j.year)}';
+  const wd = ['', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه'];
+  final dt = jalaliToDateTime(j);
+  return '${wd[dt.weekday]}، ${toPersianNum(j.day)} ${months[j.month - 1]} ${toPersianNum(j.year)}';
 }
 
-String statusFa(String? s) => switch (s) {
-      'present' => 'حاضر',
-      'absent' => 'غایب',
-      'late' => 'تأخیر',
-      'excused' => 'موجه',
-      _ => 'ثبت نشده',
-    };
+String statusFa(String? s) {
+  switch (s) {
+    case 'present': return 'حاضر';
+    case 'absent': return 'غایب';
+    case 'late': return 'تأخیر';
+    case 'excused': return 'موجه';
+    default: return 'ثبت نشده';
+  }
+}
 
-Color statusColor(String? s) => switch (s) {
-      'present' => const Color(0xFF1E7D5B),
-      'absent' => const Color(0xFFC62828),
-      'late' => const Color(0xFFEF6C00),
-      'excused' => const Color(0xFF1565C0),
-      _ => Colors.grey,
-    };
+Color statusColor(String? s) {
+  switch (s) {
+    case 'present': return const Color(0xFF1E7D5B);
+    case 'absent': return const Color(0xFFC62828);
+    case 'late': return const Color(0xFFEF6C00);
+    case 'excused': return const Color(0xFF1565C0);
+    default: return Colors.grey;
+  }
+}
 
 // ==================== Palette ====================
+
 class P {
   final bool dark;
   const P(this.dark);
@@ -70,30 +78,25 @@ class P {
   Color get border => dark ? const Color(0xFF283531) : const Color(0xFFE5EAE8);
   Color get text => dark ? Colors.white : Colors.black87;
   Color get sub => dark ? const Color(0xFF9DAAA4) : const Color(0xFF6B7772);
-  Color get green => dark ? const Color(0xFF5DC7A0) : const Color(0xFF1E5F4E);
+  Color get green => dark ? const Color(0xFF4DB78D) : const Color(0xFF1E5F4E);
+  Color get greenBtn => const Color(0xFF1E5F4E);
   Color get greenSoft => dark ? const Color(0xFF1B3A30) : const Color(0xFFE7F1ED);
   Color get rose => dark ? const Color(0xFF3A1D1D) : const Color(0xFFFBEAEA);
   Color get peach => dark ? const Color(0xFF3A2D1A) : const Color(0xFFFBEFE7);
-  Color get lavender => dark ? const Color(0xFF282442) : const Color(0xFFEFEDF7);
 }
 
 // ==================== Models ====================
+
 class StudentItem {
   final String id, name, level, status;
   final double attendance;
   const StudentItem({
-    required this.id,
-    required this.name,
-    required this.level,
-    required this.status,
-    required this.attendance,
+    required this.id, required this.name, required this.level,
+    required this.status, required this.attendance,
   });
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'name': name,
-        'level': level,
-        'status': status,
-        'attendance': attendance,
+        'id': id, 'name': name, 'level': level,
+        'status': status, 'attendance': attendance,
       };
   factory StudentItem.fromMap(Map<String, dynamic> m) => StudentItem(
         id: m['id']?.toString() ?? '',
@@ -108,20 +111,12 @@ class DiscussionItem {
   final String id, topic, leader, date, status;
   final int participants;
   const DiscussionItem({
-    required this.id,
-    required this.topic,
-    required this.leader,
-    required this.date,
-    required this.participants,
-    required this.status,
+    required this.id, required this.topic, required this.leader,
+    required this.date, required this.participants, required this.status,
   });
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'topic': topic,
-        'leader': leader,
-        'date': date,
-        'participants': participants,
-        'status': status,
+        'id': id, 'topic': topic, 'leader': leader,
+        'date': date, 'participants': participants, 'status': status,
       };
   factory DiscussionItem.fromMap(Map<String, dynamic> m) => DiscussionItem(
         id: m['id']?.toString() ?? '',
@@ -137,20 +132,12 @@ class FollowUpItem {
   final String id, title, priority, description, className;
   final bool done;
   const FollowUpItem({
-    required this.id,
-    required this.title,
-    required this.priority,
-    required this.description,
-    required this.className,
-    this.done = false,
+    required this.id, required this.title, required this.priority,
+    required this.description, required this.className, this.done = false,
   });
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'title': title,
-        'priority': priority,
-        'description': description,
-        'className': className,
-        'done': done,
+        'id': id, 'title': title, 'priority': priority,
+        'description': description, 'className': className, 'done': done,
       };
   factory FollowUpItem.fromMap(Map<String, dynamic> m) => FollowUpItem(
         id: m['id']?.toString() ?? '',
@@ -163,6 +150,7 @@ class FollowUpItem {
 }
 
 // ==================== Store ====================
+
 class AppStore {
   static late SharedPreferences _prefs;
   static final ValueNotifier<int> rev = ValueNotifier(0);
@@ -184,100 +172,81 @@ class AppStore {
   static void _load() {
     final stStr = _prefs.getString('students');
     if (stStr != null) {
-      students = (jsonDecode(stStr) as List)
-          .map((e) => StudentItem.fromMap(Map<String, dynamic>.from(e)))
-          .toList();
+      try {
+        students = (jsonDecode(stStr) as List)
+            .map((e) => StudentItem.fromMap(Map<String, dynamic>.from(e)))
+            .toList();
+      } catch (_) {
+        students = _defaultStudents();
+      }
     } else {
-      students = const [
-        StudentItem(
-            id: 's1', name: 'محمد احمدی', level: 'پایه ۷', status: 'فعال', attendance: 0.96),
-        StudentItem(
-            id: 's2', name: 'علی رضایی', level: 'پایه ۷', status: 'فعال', attendance: 0.88),
-        StudentItem(
-            id: 's3', name: 'حسین کریمی', level: 'پایه ۶', status: 'فعال', attendance: 0.92),
-        StudentItem(
-            id: 's4', name: 'رضا موسوی', level: 'پایه ۶', status: 'غیرفعال', attendance: 0.45),
-        StudentItem(
-            id: 's5', name: 'مهدی نوری', level: 'پایه ۵', status: 'فعال', attendance: 0.94),
-      ];
+      students = _defaultStudents();
     }
 
     final dStr = _prefs.getString('discussions');
     if (dStr != null) {
-      discussions = (jsonDecode(dStr) as List)
-          .map((e) => DiscussionItem.fromMap(Map<String, dynamic>.from(e)))
-          .toList();
+      try {
+        discussions = (jsonDecode(dStr) as List)
+            .map((e) => DiscussionItem.fromMap(Map<String, dynamic>.from(e)))
+            .toList();
+      } catch (_) {
+        discussions = _defaultDiscussions();
+      }
     } else {
-      discussions = const [
-        DiscussionItem(
-            id: 'd1',
-            topic: 'بررسی قاعده لا ضرر',
-            leader: 'استاد محمدی',
-            date: 'یکشنبه ۶ دی',
-            participants: 12,
-            status: 'فعال'),
-        DiscussionItem(
-            id: 'd2',
-            topic: 'مباحثه اصول فقه - مبحث وضع',
-            leader: 'استاد رضایی',
-            date: 'دوشنبه ۷ دی',
-            participants: 8,
-            status: 'در انتظار'),
-        DiscussionItem(
-            id: 'd3',
-            topic: 'تحلیل روایات باب طهارت',
-            leader: 'استاد خدابنده لو',
-            date: 'سه‌شنبه ۸ دی',
-            participants: 15,
-            status: 'فعال'),
-      ];
+      discussions = _defaultDiscussions();
     }
 
     final fStr = _prefs.getString('followUps');
     if (fStr != null) {
-      followUps = (jsonDecode(fStr) as List)
-          .map((e) => FollowUpItem.fromMap(Map<String, dynamic>.from(e)))
-          .toList();
+      try {
+        followUps = (jsonDecode(fStr) as List)
+            .map((e) => FollowUpItem.fromMap(Map<String, dynamic>.from(e)))
+            .toList();
+      } catch (_) {
+        followUps = _defaultFollowUps();
+      }
     } else {
-      followUps = const [
-        FollowUpItem(
-            id: 'f1',
-            title: 'مورد فوری ثبت نشده',
-            priority: 'فوری',
-            description: 'کلاس فقه ۷ نیازمند ثبت گزارش است',
-            className: 'فقه ۷'),
-        FollowUpItem(
-            id: 'f2',
-            title: 'غیبت مکرر یک طلبه',
-            priority: 'متوسط',
-            description: 'رضا موسوی ۳ جلسه پیوسته غایب بوده',
-            className: 'اصول ۵'),
-        FollowUpItem(
-            id: 'f3',
-            title: 'تأخیر ثبت گزارش',
-            priority: 'پایین',
-            description: 'گزارش هفته گذشته کلاس منطق',
-            className: 'منطق ۳'),
-      ];
+      followUps = _defaultFollowUps();
     }
 
     final aStr = _prefs.getString('attendance');
     if (aStr != null) {
-      attendance = Map<String, String>.from(jsonDecode(aStr) as Map);
+      try {
+        attendance = Map<String, String>.from(jsonDecode(aStr) as Map);
+      } catch (_) {
+        attendance = {};
+      }
     } else {
       attendance = {};
     }
   }
 
+  static List<StudentItem> _defaultStudents() => const [
+        StudentItem(id: 's1', name: 'محمد احمدی', level: 'پایه ۷', status: 'فعال', attendance: 0.96),
+        StudentItem(id: 's2', name: 'علی رضایی', level: 'پایه ۷', status: 'فعال', attendance: 0.88),
+        StudentItem(id: 's3', name: 'حسین کریمی', level: 'پایه ۶', status: 'فعال', attendance: 0.92),
+        StudentItem(id: 's4', name: 'رضا موسوی', level: 'پایه ۶', status: 'غیرفعال', attendance: 0.45),
+        StudentItem(id: 's5', name: 'مهدی نوری', level: 'پایه ۵', status: 'فعال', attendance: 0.94),
+      ];
+
+  static List<DiscussionItem> _defaultDiscussions() => const [
+        DiscussionItem(id: 'd1', topic: 'بررسی قاعده لا ضرر', leader: 'استاد محمدی', date: 'یکشنبه ۶ دی', participants: 12, status: 'فعال'),
+        DiscussionItem(id: 'd2', topic: 'مباحثه اصول فقه - مبحث وضع', leader: 'استاد رضایی', date: 'دوشنبه ۷ دی', participants: 8, status: 'در انتظار'),
+        DiscussionItem(id: 'd3', topic: 'تحلیل روایات باب طهارت', leader: 'استاد خدابنده لو', date: 'سه‌شنبه ۸ دی', participants: 15, status: 'فعال'),
+      ];
+
+  static List<FollowUpItem> _defaultFollowUps() => const [
+        FollowUpItem(id: 'f1', title: 'مورد فوری ثبت نشده', priority: 'فوری', description: 'کلاس فقه ۷ نیازمند ثبت گزارش است', className: 'فقه ۷'),
+        FollowUpItem(id: 'f2', title: 'غیبت مکرر یک طلبه', priority: 'متوسط', description: 'رضا موسوی ۳ جلسه پیوسته غایب بوده', className: 'اصول ۵'),
+        FollowUpItem(id: 'f3', title: 'تأخیر ثبت گزارش', priority: 'پایین', description: 'گزارش هفته گذشته کلاس منطق', className: 'منطق ۳'),
+      ];
+
   static Future<void> _persist() async {
-    await _prefs.setString(
-        'students', jsonEncode(students.map((e) => e.toMap()).toList()));
-    await _prefs.setString(
-        'discussions', jsonEncode(discussions.map((e) => e.toMap()).toList()));
-    await _prefs.setString(
-        'followUps', jsonEncode(followUps.map((e) => e.toMap()).toList()));
-    await _prefs.setString('attendance', jsonEncode(attendance));
     rev.value++;
+    await _prefs.setString('students', jsonEncode(students.map((e) => e.toMap()).toList()));
+    await _prefs.setString('discussions', jsonEncode(discussions.map((e) => e.toMap()).toList()));
+    await _prefs.setString('followUps', jsonEncode(followUps.map((e) => e.toMap()).toList()));
+    await _prefs.setString('attendance', jsonEncode(attendance));
   }
 
   static Future<void> toggleDark() async {
@@ -289,11 +258,7 @@ class AppStore {
 
   static Future<void> saveStudent(StudentItem s) async {
     final idx = students.indexWhere((e) => e.id == s.id);
-    if (idx >= 0) {
-      students[idx] = s;
-    } else {
-      students.add(s);
-    }
+    if (idx >= 0) { students[idx] = s; } else { students.add(s); }
     await _persist();
   }
 
@@ -305,11 +270,7 @@ class AppStore {
 
   static Future<void> saveDiscussion(DiscussionItem d) async {
     final idx = discussions.indexWhere((e) => e.id == d.id);
-    if (idx >= 0) {
-      discussions[idx] = d;
-    } else {
-      discussions.add(d);
-    }
+    if (idx >= 0) { discussions[idx] = d; } else { discussions.add(d); }
     await _persist();
   }
 
@@ -323,19 +284,14 @@ class AppStore {
     if (idx >= 0) {
       final f = followUps[idx];
       followUps[idx] = FollowUpItem(
-        id: f.id,
-        title: f.title,
-        priority: f.priority,
-        description: f.description,
-        className: f.className,
-        done: true,
+        id: f.id, title: f.title, priority: f.priority,
+        description: f.description, className: f.className, done: true,
       );
       await _persist();
     }
   }
 
-  static Future<void> setAttendance(
-      String studentId, String dKey, String status) async {
+  static Future<void> setAttendance(String studentId, String dKey, String status) async {
     attendance['$studentId|$dKey'] = status;
     await _persist();
   }
@@ -410,279 +366,276 @@ class AppStore {
   }
 }
 
-// ==================== Reports (PDF / Excel) ====================
-Future<pw.Font> _font(String path) async {
+// ==================== Reports (PDF/Excel) ====================
+
+Future<pw.Font> _loadFont(String path) async {
   final data = await rootBundle.load(path);
   return pw.Font.ttf(data);
 }
 
 Future<void> exportDailyPdf(Jalali date) async {
-  final regular = await _font('assets/fonts/Vazirmatn-Regular.ttf');
-  final bold = await _font('assets/fonts/Vazirmatn-Bold.ttf');
-  final dk = dateKey(date);
-  final att = AppStore.attendanceForDate(dk);
-  final pdf = pw.Document();
+  try {
+    final regular = await _loadFont('assets/fonts/Vazirmatn-Regular.ttf');
+    final bold = await _loadFont('assets/fonts/Vazirmatn-Bold.ttf');
+    final dk = dateKey(date);
+    final att = AppStore.attendanceForDate(dk);
+    final pdf = pw.Document();
 
-  pdf.addPage(pw.Page(
-    pageFormat: PdfPageFormat.a4,
-    textDirection: pw.TextDirection.rtl,
-    theme: pw.ThemeData.withFont(base: regular, bold: bold),
-    build: (ctx) {
-      final rows = <List<String>>[];
-      for (var i = 0; i < AppStore.students.length; i++) {
-        final s = AppStore.students[i];
-        rows.add([
-          toPersianNum(i + 1),
-          s.name,
-          s.level,
-          statusFa(att[s.id]),
-        ]);
-      }
-      return pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-        children: [
-          pw.Center(
-            child: pw.Text('گزارش حضور و غیاب روزانه',
-                style: pw.TextStyle(
-                    fontSize: 20, fontWeight: pw.FontWeight.bold)),
-          ),
-          pw.SizedBox(height: 6),
-          pw.Center(
-            child: pw.Text('مدرسه ی قدیم • ${formatJalali(date)}',
-                style: const pw.TextStyle(
-                    fontSize: 12, color: PdfColors.grey700)),
-          ),
-          pw.SizedBox(height: 16),
-          pw.TableHelper.fromTextArray(
-            headers: ['ردیف', 'نام', 'پایه', 'وضعیت'],
-            data: rows,
-            headerStyle: pw.TextStyle(
-                fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(
-                color: PdfColor.fromInt(0xFF1E5F4E)),
-            cellStyle: const pw.TextStyle(fontSize: 11),
-            oddRowDecoration: const pw.BoxDecoration(
-                color: PdfColor.fromInt(0xFFF4F7F6)),
-          ),
-          pw.SizedBox(height: 16),
-          pw.Text(
-              'حاضر: ${toPersianNum(AppStore.countDate(dk, 'present'))} • غایب: ${toPersianNum(AppStore.countDate(dk, 'absent'))} • تأخیر: ${toPersianNum(AppStore.countDate(dk, 'late'))} • موجه: ${toPersianNum(AppStore.countDate(dk, 'excused'))}'),
-        ],
-      );
-    },
-  ));
+    pdf.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      textDirection: pw.TextDirection.rtl,
+      theme: pw.ThemeData.withFont(base: regular, bold: bold),
+      build: (ctx) {
+        final rows = <List<String>>[];
+        for (var i = 0; i < AppStore.students.length; i++) {
+          final s = AppStore.students[i];
+          rows.add([toPersianNum(i + 1), s.name, s.level, statusFa(att[s.id])]);
+        }
+        return pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            pw.Center(
+              child: pw.Text('گزارش حضور و غیاب روزانه',
+                  style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+            ),
+            pw.SizedBox(height: 6),
+            pw.Center(
+              child: pw.Text('مدرسه ی قدیم • ${formatJalali(date)}',
+                  style: const pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
+            ),
+            pw.SizedBox(height: 16),
+            pw.TableHelper.fromTextArray(
+              headers: ['ردیف', 'نام', 'پایه', 'وضعیت'],
+              data: rows,
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFF1E5F4E)),
+              cellStyle: const pw.TextStyle(fontSize: 11),
+              oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF4F7F6)),
+            ),
+            pw.SizedBox(height: 16),
+            pw.Text(
+              'حاضر: ${toPersianNum(AppStore.countDate(dk, 'present'))} • '
+              'غایب: ${toPersianNum(AppStore.countDate(dk, 'absent'))} • '
+              'تأخیر: ${toPersianNum(AppStore.countDate(dk, 'late'))} • '
+              'موجه: ${toPersianNum(AppStore.countDate(dk, 'excused'))}',
+            ),
+          ],
+        );
+      },
+    ));
 
-  final bytes = await pdf.save();
-  final dir = await getTemporaryDirectory();
-  final file = File('${dir.path}/attendance_${dk}.pdf');
-  await file.writeAsBytes(bytes);
-  await Share.shareXFiles([XFile(file.path)], text: 'گزارش PDF روزانه');
+    final bytes = await pdf.save();
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/attendance_$dk.pdf');
+    await file.writeAsBytes(bytes);
+    await Share.shareXFiles([XFile(file.path)], text: 'گزارش PDF روزانه');
+  } catch (e) {
+    debugPrint('exportDailyPdf error: $e');
+  }
 }
 
 Future<void> exportRangePdf(Jalali from, Jalali to) async {
-  final regular = await _font('assets/fonts/Vazirmatn-Regular.ttf');
-  final bold = await _font('assets/fonts/Vazirmatn-Bold.ttf');
-  final days = <Jalali>[];
-  var cur = from;
-  for (var i = 0; i < 200; i++) {
-    days.add(cur);
-    if (dateKey(cur) == dateKey(to)) break;
-    if (cur.toGregorian().isAfter(to.toGregorian())) break;
-    cur = cur.addDays(1);
-  }
-  final pdf = pw.Document();
+  try {
+    final regular = await _loadFont('assets/fonts/Vazirmatn-Regular.ttf');
+    final bold = await _loadFont('assets/fonts/Vazirmatn-Bold.ttf');
+    final days = <Jalali>[];
+    var cur = from;
+    for (var i = 0; i < 200; i++) {
+      days.add(cur);
+      if (dateKey(cur) == dateKey(to)) break;
+      if (jalaliToDateTime(cur).isAfter(jalaliToDateTime(to))) break;
+      cur = cur.addDays(1);
+    }
+    final pdf = pw.Document();
 
-  pdf.addPage(pw.Page(
-    pageFormat: PdfPageFormat.a4,
-    textDirection: pw.TextDirection.rtl,
-    theme: pw.ThemeData.withFont(base: regular, bold: bold),
-    build: (ctx) {
-      final rows = <List<String>>[];
-      for (final s in AppStore.students) {
-        int p = 0, a = 0, l = 0, e = 0;
-        for (final d in days) {
-          final st = AppStore.getAttendance(s.id, dateKey(d));
-          if (st == 'present') p++;
-          if (st == 'absent') a++;
-          if (st == 'late') l++;
-          if (st == 'excused') e++;
+    pdf.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      textDirection: pw.TextDirection.rtl,
+      theme: pw.ThemeData.withFont(base: regular, bold: bold),
+      build: (ctx) {
+        final rows = <List<String>>[];
+        for (final s in AppStore.students) {
+          int p = 0, a = 0, l = 0, e = 0;
+          for (final d in days) {
+            final st = AppStore.getAttendance(s.id, dateKey(d));
+            if (st == 'present') p++;
+            if (st == 'absent') a++;
+            if (st == 'late') l++;
+            if (st == 'excused') e++;
+          }
+          final total = p + a + l + e;
+          final pct = total == 0 ? 0 : ((p / total) * 100).round();
+          rows.add([
+            s.name, s.level,
+            toPersianNum(p), toPersianNum(a), toPersianNum(l), toPersianNum(e),
+            '${toPersianNum(pct)}٪',
+          ]);
         }
-        final total = p + a + l + e;
-        final pct = total == 0 ? 0 : ((p / total) * 100).round();
-        rows.add([
-          s.name,
-          s.level,
-          toPersianNum(p),
-          toPersianNum(a),
-          toPersianNum(l),
-          toPersianNum(e),
-          '${toPersianNum(pct)}٪',
-        ]);
-      }
-      return pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-        children: [
-          pw.Center(
-            child: pw.Text('گزارش بازه حضور و غیاب',
-                style: pw.TextStyle(
-                    fontSize: 20, fontWeight: pw.FontWeight.bold)),
-          ),
-          pw.SizedBox(height: 6),
-          pw.Center(
-            child: pw.Text('از ${formatJalali(from)} تا ${formatJalali(to)}',
-                style: const pw.TextStyle(
-                    fontSize: 11, color: PdfColors.grey700)),
-          ),
-          pw.SizedBox(height: 16),
-          pw.TableHelper.fromTextArray(
-            headers: ['نام', 'پایه', 'حاضر', 'غایب', 'تأخیر', 'موجه', 'درصد'],
-            data: rows,
-            headerStyle: pw.TextStyle(
-                fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(
-                color: PdfColor.fromInt(0xFF1E5F4E)),
-            cellStyle: const pw.TextStyle(fontSize: 10),
-            oddRowDecoration: const pw.BoxDecoration(
-                color: PdfColor.fromInt(0xFFF4F7F6)),
-          ),
-        ],
-      );
-    },
-  ));
+        return pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          children: [
+            pw.Center(
+              child: pw.Text('گزارش بازه حضور و غیاب',
+                  style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+            ),
+            pw.SizedBox(height: 6),
+            pw.Center(
+              child: pw.Text('از ${formatJalali(from)} تا ${formatJalali(to)}',
+                  style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700)),
+            ),
+            pw.SizedBox(height: 16),
+            pw.TableHelper.fromTextArray(
+              headers: ['نام', 'پایه', 'حاضر', 'غایب', 'تأخیر', 'موجه', 'درصد'],
+              data: rows,
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFF1E5F4E)),
+              cellStyle: const pw.TextStyle(fontSize: 10),
+              oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF4F7F6)),
+            ),
+          ],
+        );
+      },
+    ));
 
-  final bytes = await pdf.save();
-  final dir = await getTemporaryDirectory();
-  final file = File('${dir.path}/attendance_range.pdf');
-  await file.writeAsBytes(bytes);
-  await Share.shareXFiles([XFile(file.path)], text: 'گزارش PDF بازه');
+    final bytes = await pdf.save();
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/attendance_range.pdf');
+    await file.writeAsBytes(bytes);
+    await Share.shareXFiles([XFile(file.path)], text: 'گزارش PDF بازه');
+  } catch (e) {
+    debugPrint('exportRangePdf error: $e');
+  }
 }
 
 Future<void> exportStudentPdf(StudentItem s) async {
-  final regular = await _font('assets/fonts/Vazirmatn-Regular.ttf');
-  final bold = await _font('assets/fonts/Vazirmatn-Bold.ttf');
-  final entries = <MapEntry<String, String>>[];
-  AppStore.attendance.forEach((k, v) {
-    if (k.startsWith('${s.id}|')) {
-      entries.add(MapEntry(k.substring(s.id.length + 1), v));
-    }
-  });
-  final pdf = pw.Document();
+  try {
+    final regular = await _loadFont('assets/fonts/Vazirmatn-Regular.ttf');
+    final bold = await _loadFont('assets/fonts/Vazirmatn-Bold.ttf');
+    final entries = <MapEntry<String, String>>[];
+    final prefix = '${s.id}|';
+    AppStore.attendance.forEach((k, v) {
+      if (k.startsWith(prefix)) {
+        entries.add(MapEntry(k.substring(prefix.length), v));
+      }
+    });
+    entries.sort((a, b) => a.key.compareTo(b.key));
 
-  pdf.addPage(pw.Page(
-    pageFormat: PdfPageFormat.a4,
-    textDirection: pw.TextDirection.rtl,
-    theme: pw.ThemeData.withFont(base: regular, bold: bold),
-    build: (ctx) => pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-      children: [
-        pw.Center(
-          child: pw.Text('پرونده حضور و غیاب ${s.name}',
-              style:
-                  pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
-        ),
-        pw.SizedBox(height: 8),
-        pw.Center(child: pw.Text('${s.level} • ${s.status}')),
-        pw.SizedBox(height: 16),
-        if (entries.isEmpty)
-          pw.Center(child: pw.Text('هنوز حضوری ثبت نشده است'))
-        else
-          pw.TableHelper.fromTextArray(
-            headers: ['تاریخ', 'وضعیت'],
-            data: entries
-                .map((e) => [e.key, statusFa(e.value)])
-                .toList(),
-            headerStyle: pw.TextStyle(
-                fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(
-                color: PdfColor.fromInt(0xFF1E5F4E)),
-            oddRowDecoration: const pw.BoxDecoration(
-                color: PdfColor.fromInt(0xFFF4F7F6)),
+    final pdf = pw.Document();
+    pdf.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      textDirection: pw.TextDirection.rtl,
+      theme: pw.ThemeData.withFont(base: regular, bold: bold),
+      build: (ctx) => pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          pw.Center(
+            child: pw.Text('پرونده حضور و غیاب ${s.name}',
+                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
           ),
-      ],
-    ),
-  ));
+          pw.SizedBox(height: 8),
+          pw.Center(child: pw.Text('${s.level} • ${s.status}')),
+          pw.SizedBox(height: 16),
+          if (entries.isEmpty)
+            pw.Center(child: pw.Text('هنوز حضوری ثبت نشده است'))
+          else
+            pw.TableHelper.fromTextArray(
+              headers: ['تاریخ', 'وضعیت'],
+              data: entries.map((e) => [e.key, statusFa(e.value)]).toList(),
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+              headerDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFF1E5F4E)),
+              oddRowDecoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFF4F7F6)),
+            ),
+        ],
+      ),
+    ));
 
-  final bytes = await pdf.save();
-  final dir = await getTemporaryDirectory();
-  final file = File('${dir.path}/student_${s.id}.pdf');
-  await file.writeAsBytes(bytes);
-  await Share.shareXFiles([XFile(file.path)], text: 'پرونده ${s.name}');
+    final bytes = await pdf.save();
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/student_${s.id}.pdf');
+    await file.writeAsBytes(bytes);
+    await Share.shareXFiles([XFile(file.path)], text: 'پرونده ${s.name}');
+  } catch (e) {
+    debugPrint('exportStudentPdf error: $e');
+  }
 }
 
 Future<void> exportRangeExcel(Jalali from, Jalali to) async {
-  final days = <Jalali>[];
-  var cur = from;
-  for (var i = 0; i < 100; i++) {
-    days.add(cur);
-    if (dateKey(cur) == dateKey(to)) break;
-    if (cur.toGregorian().isAfter(to.toGregorian())) break;
-    cur = cur.addDays(1);
-  }
-  final excel = Excel.createExcel();
-  final sheet = excel['حضور و غیاب'];
   try {
-    excel.delete('Sheet1');
-  } catch (_) {}
+    final days = <Jalali>[];
+    var cur = from;
+    for (var i = 0; i < 100; i++) {
+      days.add(cur);
+      if (dateKey(cur) == dateKey(to)) break;
+      if (jalaliToDateTime(cur).isAfter(jalaliToDateTime(to))) break;
+      cur = cur.addDays(1);
+    }
+    final excel = Excel.createExcel();
+    final sheet = excel['حضور و غیاب'];
+    try { excel.delete('Sheet1'); } catch (_) {}
 
-  sheet.appendRow([
-    TextCellValue('نام'),
-    TextCellValue('پایه'),
-    ...days.map((d) => TextCellValue(dateKey(d))),
-  ]);
-
-  for (final s in AppStore.students) {
     sheet.appendRow([
-      TextCellValue(s.name),
-      TextCellValue(s.level),
-      ...days.map((d) =>
-          TextCellValue(statusFa(AppStore.getAttendance(s.id, dateKey(d))))),
+      TextCellValue('نام'),
+      TextCellValue('پایه'),
+      ...days.map((d) => TextCellValue(dateKey(d))),
     ]);
-  }
 
-  final bytes = excel.save();
-  if (bytes == null) return;
-  final dir = await getTemporaryDirectory();
-  final file = File('${dir.path}/attendance_report.xlsx');
-  await file.writeAsBytes(bytes);
-  await Share.shareXFiles([XFile(file.path)], text: 'گزارش Excel حضور و غیاب');
+    for (final s in AppStore.students) {
+      sheet.appendRow([
+        TextCellValue(s.name),
+        TextCellValue(s.level),
+        ...days.map((d) => TextCellValue(statusFa(AppStore.getAttendance(s.id, dateKey(d))))),
+      ]);
+    }
+
+    final bytes = excel.save();
+    if (bytes == null) return;
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/attendance_report.xlsx');
+    await file.writeAsBytes(bytes);
+    await Share.shareXFiles([XFile(file.path)], text: 'گزارش Excel حضور و غیاب');
+  } catch (e) {
+    debugPrint('exportRangeExcel error: $e');
+  }
 }
 
 // ==================== Main App ====================
+
 class EduApp extends StatelessWidget {
   const EduApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppStore.darkNotifier,
-      builder: (_, isDark, __) {
-        final p = P(isDark);
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          locale: const Locale('fa', 'IR'),
-          supportedLocales: const [Locale('fa', 'IR')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          theme: ThemeData(
-            useMaterial3: true,
-            brightness: isDark ? Brightness.dark : Brightness.light,
-            scaffoldBackgroundColor: p.bg,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: p.green,
-              brightness: isDark ? Brightness.dark : Brightness.light,
-            ),
-            fontFamily: 'Vazirmatn',
-          ),
-          builder: (context, child) => Directionality(
-            textDirection: TextDirection.rtl,
-            child: child!,
-          ),
-          home: const HomeShell(),
-        );
-      },
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('fa', 'IR'),
+      supportedLocales: const [Locale('fa', 'IR')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: const Color(0xFFF4F7F6),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E5F4E)),
+        fontFamily: 'Vazirmatn',
+      ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF0D1412),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1E5F4E),
+          brightness: Brightness.dark,
+        ),
+        fontFamily: 'Vazirmatn',
+      ),
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child!,
+      ),
+      home: const HomeShell(),
     );
   }
 }
@@ -699,9 +652,9 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: AppStore.rev,
-      builder: (_, __, ___) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([AppStore.rev, AppStore.darkNotifier]),
+      builder: (_, __) {
         final p = P(AppStore.dark);
         final subtitle = switch (roleIndex) {
           0 => 'میز کار استاد • مدرسه ی قدیم • پروفایل',
@@ -722,10 +675,9 @@ class _HomeShellState extends State<HomeShell> {
                       Row(
                         children: [
                           Container(
-                            width: 48,
-                            height: 48,
+                            width: 48, height: 48,
                             decoration: BoxDecoration(
-                              color: p.green,
+                              color: p.greenBtn,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             alignment: Alignment.center,
@@ -747,8 +699,7 @@ class _HomeShellState extends State<HomeShell> {
                                         fontSize: 16)),
                                 const SizedBox(height: 4),
                                 Text(subtitle,
-                                    style: TextStyle(
-                                        fontSize: 12, color: p.sub)),
+                                    style: TextStyle(fontSize: 12, color: p.sub)),
                               ],
                             ),
                           ),
@@ -767,13 +718,11 @@ class _HomeShellState extends State<HomeShell> {
                             child: GestureDetector(
                               onTap: () => setState(() => roleIndex = i),
                               child: Container(
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 3),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
+                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                padding: const EdgeInsets.symmetric(vertical: 10),
                                 decoration: BoxDecoration(
                                   color: sel
-                                      ? p.green
+                                      ? p.greenBtn
                                       : (AppStore.dark
                                           ? const Color(0xFF22302B)
                                           : const Color(0xFFF1F4F3)),
@@ -785,12 +734,8 @@ class _HomeShellState extends State<HomeShell> {
                                   style: TextStyle(
                                     color: sel
                                         ? Colors.white
-                                        : (AppStore.dark
-                                            ? Colors.white70
-                                            : Colors.black87),
-                                    fontWeight: sel
-                                        ? FontWeight.bold
-                                        : FontWeight.normal,
+                                        : (AppStore.dark ? Colors.white70 : Colors.black87),
+                                    fontWeight: sel ? FontWeight.bold : FontWeight.normal,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -821,6 +766,7 @@ class _HomeShellState extends State<HomeShell> {
 }
 
 // ==================== Teacher Screen ====================
+
 class TeacherScreen extends StatefulWidget {
   const TeacherScreen({super.key});
   @override
@@ -845,180 +791,148 @@ class _TeacherScreenState extends State<TeacherScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = P(AppStore.dark);
-    final dk = dateKey(selectedDate);
-    final recorded = AppStore.attendanceForDate(dk).length;
-    final total = AppStore.students.length;
-    final remaining = total - recorded < 0 ? 0 : total - recorded;
+    return AnimatedBuilder(
+      animation: Listenable.merge([AppStore.rev, AppStore.darkNotifier]),
+      builder: (_, __) {
+        final p = P(AppStore.dark);
+        final dk = dateKey(selectedDate);
+        final recorded = AppStore.attendanceForDate(dk).length;
+        final total = AppStore.students.length;
+        final remaining = total - recorded < 0 ? 0 : total - recorded;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(formatJalali(Jalali.now()),
-              style: TextStyle(fontSize: 12, color: p.sub),
-              textAlign: TextAlign.right),
-          const SizedBox(height: 4),
-          Text('سلام حسن خدابنده لو',
-              style: TextStyle(
-                  color: p.text, fontSize: 22, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.right),
-          const SizedBox(height: 8),
-          Text('روز تدریس را انتخاب کن؛ برنامه و گزارش تا همان تاریخ به‌روزرسانی می‌شود.',
-              style: TextStyle(color: p.sub, height: 1.6),
-              textAlign: TextAlign.right),
-          const SizedBox(height: 16),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('روز تدریس',
-                    style: TextStyle(
-                        color: p.text,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14),
-                    textAlign: TextAlign.right),
-                const SizedBox(height: 12),
-                Text(formatJalali(selectedDate),
-                    style: TextStyle(
-                        color: p.text,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18),
-                    textAlign: TextAlign.right),
-                const SizedBox(height: 16),
-                Row(
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(formatJalali(Jalali.now()),
+                  style: TextStyle(fontSize: 12, color: p.sub),
+                  textAlign: TextAlign.right),
+              const SizedBox(height: 4),
+              Text('سلام حسن خدابنده لو',
+                  style: TextStyle(color: p.text, fontSize: 22, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.right),
+              const SizedBox(height: 8),
+              Text('روز تدریس را انتخاب کن؛ برنامه و گزارش تا همان تاریخ به‌روزرسانی می‌شود.',
+                  style: TextStyle(color: p.sub, height: 1.6),
+                  textAlign: TextAlign.right),
+              const SizedBox(height: 16),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: OutlineBtn(
-                        label: 'روز قبل',
-                        onTap: () => setState(
-                            () => selectedDate = selectedDate.addDays(-1)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: PrimaryBtn(
-                        label: 'انتخاب تاریخ',
-                        onTap: _pickDate,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlineBtn(
-                        label: 'روز بعد',
-                        onTap: () => setState(
-                            () => selectedDate = selectedDate.addDays(1)),
-                      ),
+                    Text('روز تدریس',
+                        style: TextStyle(color: p.text, fontWeight: FontWeight.bold, fontSize: 14),
+                        textAlign: TextAlign.right),
+                    const SizedBox(height: 12),
+                    Text(formatJalali(selectedDate),
+                        style: TextStyle(color: p.text, fontWeight: FontWeight.bold, fontSize: 18),
+                        textAlign: TextAlign.right),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlineBtn(
+                            label: 'روز قبل',
+                            onTap: () => setState(() => selectedDate = selectedDate.addDays(-1)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(child: PrimaryBtn(label: 'انتخاب تاریخ', onTap: _pickDate)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlineBtn(
+                            label: 'روز بعد',
+                            onTap: () => setState(() => selectedDate = selectedDate.addDays(1)),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                  child: StatCard(
-                      label: 'کل طلاب', value: toPersianNum(total))),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: StatCard(
-                      label: 'ثبت‌شده امروز', value: toPersianNum(recorded))),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: StatCard(
-                      label: 'ثبت‌نشده', value: toPersianNum(remaining))),
-            ],
-          ),
-          const SizedBox(height: 12),
-          PrimaryBtn(
-            label: 'ثبت حضور و غیاب این روز',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AttendanceScreen(date: selectedDate),
               ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlineBtn(
-                  label: 'خروجی PDF روز',
-                  onTap: () => exportDailyPdf(selectedDate),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(child: StatCard(label: 'کل طلاب', value: toPersianNum(total))),
+                  const SizedBox(width: 10),
+                  Expanded(child: StatCard(label: 'ثبت‌شده امروز', value: toPersianNum(recorded))),
+                  const SizedBox(width: 10),
+                  Expanded(child: StatCard(label: 'ثبت‌نشده', value: toPersianNum(remaining))),
+                ],
+              ),
+              const SizedBox(height: 12),
+              PrimaryBtn(
+                label: 'ثبت حضور و غیاب این روز',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => AttendanceScreen(date: selectedDate)),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlineBtn(
-                  label: 'خروجی Excel بازه',
-                  onTap: () => exportRangeExcel(
-                      selectedDate.addDays(-7), selectedDate),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Text('وضعیت کل کلاس‌های من',
-              style: TextStyle(
-                  color: p.text, fontSize: 20, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.right),
-          const SizedBox(height: 12),
-          ...['فقه ۷', 'اصول ۵', 'منطق ۳'].map((name) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: AppCard(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(name,
-                                style: TextStyle(
-                                    color: p.text,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16)),
-                            const SizedBox(height: 4),
-                            Text('استاد حسن خدابنده لو',
-                                style:
-                                    TextStyle(color: p.sub, fontSize: 12)),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: p.greenSoft,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text('امتیاز ۹۸',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: p.green)),
-                            const SizedBox(height: 4),
-                            Text('از ۱۰۰ • عالی',
-                                style:
-                                    TextStyle(fontSize: 11, color: p.sub)),
-                          ],
-                        ),
-                      ),
-                    ],
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlineBtn(
+                      label: 'خروجی PDF روز',
+                      onTap: () => exportDailyPdf(selectedDate),
+                    ),
                   ),
-                ),
-              )),
-        ],
-      ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlineBtn(
+                      label: 'خروجی Excel بازه',
+                      onTap: () => exportRangeExcel(selectedDate.addDays(-7), selectedDate),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Text('وضعیت کل کلاس‌های من',
+                  style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.right),
+              const SizedBox(height: 12),
+              ...['فقه ۷', 'اصول ۵', 'منطق ۳'].map((name) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: AppCard(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(name, style: TextStyle(color: p.text, fontWeight: FontWeight.bold, fontSize: 16)),
+                                const SizedBox(height: 4),
+                                Text('استاد حسن خدابنده لو', style: TextStyle(color: p.sub, fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: p.greenSoft, borderRadius: BorderRadius.circular(14)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text('امتیاز ۹۸', style: TextStyle(fontWeight: FontWeight.bold, color: p.green)),
+                                const SizedBox(height: 4),
+                                Text('از ۱۰۰ • عالی', style: TextStyle(fontSize: 11, color: p.sub)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )),
+            ],
+          ),
+        );
+      },
     );
   }
 }
 
 // ==================== Attendance Screen ====================
+
 class AttendanceScreen extends StatefulWidget {
   final Jalali date;
   const AttendanceScreen({super.key, required this.date});
@@ -1050,9 +964,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: AppStore.rev,
-      builder: (_, __, ___) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([AppStore.rev, AppStore.darkNotifier]),
+      builder: (_, __) {
         final p = P(AppStore.dark);
         final dk = dateKey(date);
         return Scaffold(
@@ -1061,12 +975,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             backgroundColor: p.card,
             foregroundColor: p.text,
             elevation: 0,
-            title: Text('حضور و غیاب • ${formatJalali(date)}',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            title: Text(
+              'حضور و غیاب • ${formatJalali(date)}',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+              overflow: TextOverflow.ellipsis,
+            ),
             actions: [
               IconButton(
                 icon: Icon(Icons.calendar_month, color: p.green),
                 onPressed: _pickDate,
+                tooltip: 'تغییر تاریخ',
               ),
             ],
           ),
@@ -1074,9 +992,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             children: [
               Expanded(
                 child: AppStore.students.isEmpty
-                    ? Center(
-                        child: Text('طلبه‌ای ثبت نشده',
-                            style: TextStyle(color: p.sub)))
+                    ? Center(child: Text('طلبه‌ای ثبت نشده', style: TextStyle(color: p.sub)))
                     : ListView.builder(
                         padding: const EdgeInsets.all(16),
                         itemCount: AppStore.students.length,
@@ -1093,26 +1009,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                     children: [
                                       CircleAvatar(
                                         backgroundColor: p.greenSoft,
-                                        child: Text(s.name.isNotEmpty ? s.name[0] : '?',
-                                            style: TextStyle(
-                                                color: p.green,
-                                                fontWeight: FontWeight.bold)),
+                                        child: Text(
+                                          s.name.isNotEmpty ? s.name[0] : '?',
+                                          style: TextStyle(color: p.green, fontWeight: FontWeight.bold),
+                                        ),
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.end,
+                                          crossAxisAlignment: CrossAxisAlignment.end,
                                           children: [
-                                            Text(s.name,
-                                                style: TextStyle(
-                                                    color: p.text,
-                                                    fontWeight:
-                                                        FontWeight.bold)),
-                                            Text(s.level,
-                                                style: TextStyle(
-                                                    color: p.sub,
-                                                    fontSize: 11)),
+                                            Text(s.name, style: TextStyle(color: p.text, fontWeight: FontWeight.bold)),
+                                            Text(s.level, style: TextStyle(color: p.sub, fontSize: 11)),
                                           ],
                                         ),
                                       ),
@@ -1121,13 +1029,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                   const SizedBox(height: 10),
                                   Row(
                                     children: [
-                                      _statusBtn(p, 'حاضر', 'present', cur),
+                                      _statusBtn(p, 'حاضر', 'present', cur, s.id, dk),
                                       const SizedBox(width: 6),
-                                      _statusBtn(p, 'غایب', 'absent', cur),
+                                      _statusBtn(p, 'غایب', 'absent', cur, s.id, dk),
                                       const SizedBox(width: 6),
-                                      _statusBtn(p, 'تأخیر', 'late', cur),
+                                      _statusBtn(p, 'تأخیر', 'late', cur, s.id, dk),
                                       const SizedBox(width: 6),
-                                      _statusBtn(p, 'موجه', 'excused', cur),
+                                      _statusBtn(p, 'موجه', 'excused', cur, s.id, dk),
                                     ],
                                   ),
                                 ],
@@ -1144,17 +1052,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   top: false,
                   child: Row(
                     children: [
-                      _sumChip(p, 'حاضر', AppStore.countDate(dk, 'present'),
-                          const Color(0xFF1E7D5B)),
+                      _sumChip(p, 'حاضر', AppStore.countDate(dk, 'present'), const Color(0xFF1E7D5B)),
                       const SizedBox(width: 6),
-                      _sumChip(p, 'غایب', AppStore.countDate(dk, 'absent'),
-                          const Color(0xFFC62828)),
+                      _sumChip(p, 'غایب', AppStore.countDate(dk, 'absent'), const Color(0xFFC62828)),
                       const SizedBox(width: 6),
-                      _sumChip(p, 'تأخیر', AppStore.countDate(dk, 'late'),
-                          const Color(0xFFEF6C00)),
+                      _sumChip(p, 'تأخیر', AppStore.countDate(dk, 'late'), const Color(0xFFEF6C00)),
                       const SizedBox(width: 6),
-                      _sumChip(p, 'موجه', AppStore.countDate(dk, 'excused'),
-                          const Color(0xFF1565C0)),
+                      _sumChip(p, 'موجه', AppStore.countDate(dk, 'excused'), const Color(0xFF1565C0)),
                     ],
                   ),
                 ),
@@ -1166,15 +1070,29 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _statusBtn(P p, String label, String value, String? cur) {
+  Widget _statusBtn(P p, String label, String value, String? cur, String studentId, String dk) {
     final active = cur == value;
     final color = statusColor(value);
     return Expanded(
       child: GestureDetector(
-        onTap: () =>
-            AppStore.setAttendance(AppStore.students.firstWhere((e) => true).id, '', '')
-                .then((_) {}), // placeholder replaced below
-        child: Container(),
+        onTap: () => AppStore.setAttendance(studentId, dk, value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: active ? color : color.withOpacity(0.10),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: active ? color : Colors.transparent, width: 1.5),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: active ? Colors.white : color,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1190,8 +1108,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         child: Column(
           children: [
             Text(toPersianNum(count),
-                style: TextStyle(
-                    color: color, fontWeight: FontWeight.bold, fontSize: 15)),
+                style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 15)),
             Text(label, style: TextStyle(color: color, fontSize: 10)),
           ],
         ),
@@ -1201,6 +1118,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 }
 
 // ==================== Supervisor Screen ====================
+
 class SupervisorScreen extends StatefulWidget {
   const SupervisorScreen({super.key});
   @override
@@ -1226,289 +1144,222 @@ class _SupervisorScreenState extends State<SupervisorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = P(AppStore.dark);
-    final dk = dateKey(selectedDate);
-    final totalSt = AppStore.students.length;
-    final recorded = AppStore.attendanceForDate(dk).length;
-    final unrecorded = totalSt - recorded < 0 ? 0 : totalSt - recorded;
+    return AnimatedBuilder(
+      animation: Listenable.merge([AppStore.rev, AppStore.darkNotifier]),
+      builder: (_, __) {
+        final p = P(AppStore.dark);
+        final dk = dateKey(selectedDate);
+        final totalSt = AppStore.students.length;
+        final recorded = AppStore.attendanceForDate(dk).length;
+        final unrecorded = totalSt - recorded < 0 ? 0 : totalSt - recorded;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: SegmentTab(
-                  label: 'روزانه',
-                  selected: tab == 0,
-                  onTap: () => setState(() => tab = 0),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: SegmentTab(
+                      label: 'روزانه',
+                      selected: tab == 0,
+                      onTap: () => setState(() => tab = 0),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SegmentTab(
+                      label: 'گزارش کلی',
+                      selected: tab == 1,
+                      onTap: () => setState(() => tab = 1),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SegmentTab(
-                  label: 'گزارش کلی',
-                  selected: tab == 1,
-                  onTap: () => setState(() => tab = 1),
-                ),
+              const SizedBox(height: 16),
+              if (tab == 0) ..._buildDaily(p, dk, totalSt, recorded, unrecorded)
+              else ..._buildOverview(p),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _buildDaily(P p, String dk, int totalSt, int recorded, int unrecorded) {
+    return [
+      Text('گزارش روزانه ناظر',
+          style: TextStyle(color: p.text, fontSize: 24, fontWeight: FontWeight.bold),
+          textAlign: TextAlign.right),
+      const SizedBox(height: 8),
+      Text('برای دیدن جزئیات هر شاخص، همان کارت را لمس کنید.',
+          style: TextStyle(color: p.sub, fontSize: 13),
+          textAlign: TextAlign.right),
+      const SizedBox(height: 16),
+      GestureDetector(
+        onTap: _pickDate,
+        child: AppCard(
+          bg: p.greenSoft,
+          border: false,
+          child: Row(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('انتخاب تاریخ', style: TextStyle(color: p.text, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text('←', style: TextStyle(color: p.text, fontSize: 18)),
+                ],
+              ),
+              const Spacer(),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('امروز', style: TextStyle(fontSize: 12, color: p.sub)),
+                  const SizedBox(height: 4),
+                  Text(formatJalali(selectedDate),
+                      style: TextStyle(color: p.text, fontWeight: FontWeight.bold, fontSize: 15)),
+                  const SizedBox(height: 4),
+                  Text('داخل بازه نیمسال', style: TextStyle(fontSize: 11, color: p.sub)),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          if (tab == 0) ...[
-            Text('گزارش روزانه ناظر',
-                style: TextStyle(
-                    color: p.text, fontSize: 24, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.right),
-            const SizedBox(height: 8),
-            Text('برای دیدن جزئیات هر شاخص، همان کارت را لمس کنید.',
-                style: TextStyle(color: p.sub, fontSize: 13),
-                textAlign: TextAlign.right),
-            const SizedBox(height: 16),
-            GestureDetector(
-              onTap: _pickDate,
+        ),
+      ),
+      const SizedBox(height: 12),
+      AppCard(
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(child: StatCard(label: 'کل طلاب', value: toPersianNum(totalSt))),
+                const SizedBox(width: 10),
+                Expanded(child: StatCard(label: 'ثبت‌شده', value: toPersianNum(recorded))),
+                const SizedBox(width: 10),
+                Expanded(child: StatCard(label: 'ثبت‌نشده', value: toPersianNum(unrecorded))),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: TintedStat(value: toPersianNum(AppStore.countDate(dk, 'present')), label: 'حاضر', bg: p.greenSoft)),
+                const SizedBox(width: 10),
+                Expanded(child: TintedStat(value: toPersianNum(AppStore.countDate(dk, 'absent')), label: 'غیبت', bg: p.rose)),
+                const SizedBox(width: 10),
+                Expanded(child: TintedStat(value: toPersianNum(AppStore.countDate(dk, 'late')), label: 'تأخیر', bg: p.peach)),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          Expanded(child: PrimaryBtn(label: 'PDF روزانه', onTap: () => exportDailyPdf(selectedDate))),
+          const SizedBox(width: 8),
+          Expanded(child: OutlineBtn(label: 'PDF بازه', onTap: () => exportRangePdf(selectedDate.addDays(-7), selectedDate))),
+          const SizedBox(width: 8),
+          Expanded(child: OutlineBtn(label: 'Excel بازه', onTap: () => exportRangeExcel(selectedDate.addDays(-7), selectedDate))),
+        ],
+      ),
+      const SizedBox(height: 24),
+      Text('موارد نیازمند توجه',
+          style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.bold),
+          textAlign: TextAlign.right),
+      const SizedBox(height: 12),
+      ...AppStore.followUps.map((f) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: GestureDetector(
+              onTap: () => _showFollowUp(f),
               child: AppCard(
-                bg: p.greenSoft,
-                border: false,
                 child: Row(
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('انتخاب تاریخ',
-                            style: TextStyle(
-                                color: p.text, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 4),
-                        Text('←', style: TextStyle(color: p.text, fontSize: 18)),
-                      ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(color: p.greenSoft, borderRadius: BorderRadius.circular(20)),
+                      child: Text(f.done ? 'انجام شد' : 'پیگیری',
+                          style: TextStyle(color: p.green, fontWeight: FontWeight.bold, fontSize: 12)),
                     ),
-                    const Spacer(),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text('امروز', style: TextStyle(fontSize: 12, color: p.sub)),
-                        const SizedBox(height: 4),
-                        Text(formatJalali(selectedDate),
-                            style: TextStyle(
-                                color: p.text,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15)),
-                        const SizedBox(height: 4),
-                        Text('داخل بازه نیمسال',
-                            style: TextStyle(fontSize: 11, color: p.sub)),
-                      ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(f.title, style: TextStyle(color: p.text, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 4),
+                          Text(f.description, style: TextStyle(fontSize: 11, color: p.sub)),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    Icon(Icons.circle,
+                        color: f.done
+                            ? Colors.grey
+                            : (f.priority == 'فوری'
+                                ? Colors.red
+                                : (f.priority == 'متوسط' ? Colors.orange : p.green)),
+                        size: 10),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            AppCard(
-              child: Column(
+          )),
+    ];
+  }
+
+  List<Widget> _buildOverview(P p) {
+    return [
+      Text('گزارش کلی نیمسال',
+          style: TextStyle(color: p.text, fontSize: 22, fontWeight: FontWeight.bold),
+          textAlign: TextAlign.right),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          Expanded(child: PrimaryBtn(label: 'PDF نیمسال',
+              onTap: () => exportRangePdf(Jalali.now().addDays(-120), Jalali.now()))),
+          const SizedBox(width: 10),
+          Expanded(child: OutlineBtn(label: 'Excel نیمسال',
+              onTap: () => exportRangeExcel(Jalali.now().addDays(-120), Jalali.now()))),
+        ],
+      ),
+      const SizedBox(height: 16),
+      ...AppStore.students.map((s) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: AppCard(
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                          child: StatCard(
-                              label: 'کل طلاب', value: toPersianNum(totalSt))),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: StatCard(
-                              label: 'ثبت‌شده', value: toPersianNum(recorded))),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: StatCard(
-                              label: 'ثبت‌نشده',
-                              value: toPersianNum(unrecorded))),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TintedStat(
-                            value: toPersianNum(
-                                AppStore.countDate(dk, 'present')),
-                            label: 'حاضر',
-                            bg: p.greenSoft),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TintedStat(
-                            value: toPersianNum(
-                                AppStore.countDate(dk, 'absent')),
-                            label: 'غیبت',
-                            bg: p.rose),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TintedStat(
-                            value: toPersianNum(AppStore.countDate(dk, 'late')),
-                            label: 'تأخیر',
-                            bg: p.peach),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: PrimaryBtn(
-                    label: 'PDF روزانه',
-                    onTap: () => exportDailyPdf(selectedDate),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlineBtn(
-                    label: 'PDF بازه',
-                    onTap: () => exportRangePdf(
-                        selectedDate.addDays(-7), selectedDate),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlineBtn(
-                    label: 'Excel بازه',
-                    onTap: () => exportRangeExcel(
-                        selectedDate.addDays(-7), selectedDate),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Text('موارد نیازمند توجه',
-                style: TextStyle(
-                    color: p.text, fontSize: 20, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.right),
-            const SizedBox(height: 12),
-            ...AppStore.followUps.map((f) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: GestureDetector(
-                    onTap: () => _showFollowUp(f),
-                    child: AppCard(
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: p.greenSoft,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(f.done ? 'انجام شد' : 'پیگیری',
-                                style: TextStyle(
-                                    color: p.green,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12)),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(f.title,
-                                    style: TextStyle(
-                                        color: p.text,
-                                        fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 4),
-                                Text(f.description,
-                                    style:
-                                        TextStyle(fontSize: 11, color: p.sub)),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Icon(Icons.circle,
-                              color: f.done
-                                  ? Colors.grey
-                                  : (f.priority == 'فوری'
-                                      ? Colors.red
-                                      : (f.priority == 'متوسط'
-                                          ? Colors.orange
-                                          : p.green)),
-                              size: 10),
-                        ],
-                      ),
-                    ),
-                  ),
-                )),
-          ] else ...[
-            Text('گزارش کلی نیمسال',
-                style: TextStyle(
-                    color: p.text, fontSize: 22, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.right),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: PrimaryBtn(
-                    label: 'PDF نیمسال',
-                    onTap: () => exportRangePdf(
-                        Jalali.now().addDays(-120), Jalali.now()),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlineBtn(
-                    label: 'Excel نیمسال',
-                    onTap: () => exportRangeExcel(
-                        Jalali.now().addDays(-120), Jalali.now()),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ...AppStore.students.map((s) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AppCard(
-                    child: Row(
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(s.name,
-                                  style: TextStyle(
-                                      color: p.text,
-                                      fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 4),
-                              Text(s.level,
-                                  style:
-                                      TextStyle(color: p.sub, fontSize: 11)),
-                            ],
-                          ),
-                        ),
-                        SizedBox(
-                          width: 100,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: LinearProgressIndicator(
-                              value: AppStore.computedAttendancePercent(s),
-                              minHeight: 8,
-                              backgroundColor: p.border,
-                              valueColor: AlwaysStoppedAnimation(p.green),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                            '${toPersianNum((AppStore.computedAttendancePercent(s) * 100).round())}٪',
-                            style: TextStyle(
-                                color: p.text, fontWeight: FontWeight.bold)),
+                        Text(s.name, style: TextStyle(color: p.text, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 4),
+                        Text(s.level, style: TextStyle(color: p.sub, fontSize: 11)),
                       ],
                     ),
                   ),
-                )),
-          ],
-        ],
-      ),
-    );
+                  SizedBox(
+                    width: 100,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: AppStore.computedAttendancePercent(s),
+                        minHeight: 8,
+                        backgroundColor: p.border,
+                        valueColor: AlwaysStoppedAnimation(p.green),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text('${toPersianNum((AppStore.computedAttendancePercent(s) * 100).round())}٪',
+                      style: TextStyle(color: p.text, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+          )),
+    ];
   }
 
   void _showFollowUp(FollowUpItem f) {
@@ -1518,15 +1369,13 @@ class _SupervisorScreenState extends State<SupervisorScreen> {
       backgroundColor: p.card,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (_) => Padding(
+      builder: (ctx) => Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(f.title,
-                style: TextStyle(
-                    color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(f.title, style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(f.description, style: TextStyle(color: p.sub)),
             const SizedBox(height: 8),
@@ -1537,7 +1386,7 @@ class _SupervisorScreenState extends State<SupervisorScreen> {
               label: f.done ? 'قبلاً انجام شده' : 'ثبت به عنوان انجام‌شده',
               onTap: () async {
                 if (!f.done) await AppStore.markFollowUpDone(f.id);
-                if (context.mounted) Navigator.pop(context);
+                if (ctx.mounted) Navigator.pop(ctx);
               },
             ),
           ],
@@ -1548,99 +1397,91 @@ class _SupervisorScreenState extends State<SupervisorScreen> {
 }
 
 // ==================== Mobahasat Screen ====================
+
 class MobahasatScreen extends StatelessWidget {
   const MobahasatScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final p = P(AppStore.dark);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    return AnimatedBuilder(
+      animation: Listenable.merge([AppStore.rev, AppStore.darkNotifier]),
+      builder: (_, __) {
+        final p = P(AppStore.dark);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text('مباحثات',
-                    style: TextStyle(
-                        color: p.text,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.right),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('مباحثات',
+                        style: TextStyle(color: p.text, fontSize: 24, fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.right),
+                  ),
+                  IconButton(
+                    onPressed: () => _addDiscussion(context),
+                    icon: Icon(Icons.add_circle, color: p.green, size: 30),
+                  ),
+                ],
               ),
-              IconButton(
-                onPressed: () => _addDiscussion(context),
-                icon: Icon(Icons.add_circle, color: p.green, size: 30),
-              ),
+              const SizedBox(height: 8),
+              Text('فهرست جلسات مباحثه و گروه‌های فعال',
+                  style: TextStyle(color: p.sub, fontSize: 13),
+                  textAlign: TextAlign.right),
+              const SizedBox(height: 16),
+              ...AppStore.discussions.map((d) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: GestureDetector(
+                      onTap: () => _showDetail(context, d),
+                      child: AppCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: d.status == 'فعال' ? p.greenSoft : p.peach,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(d.status,
+                                      style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: d.status == 'فعال' ? p.green : const Color(0xFF9A6B00))),
+                                ),
+                                const Spacer(),
+                                Expanded(
+                                  flex: 3,
+                                  child: Text(d.topic,
+                                      style: TextStyle(color: p.text, fontWeight: FontWeight.bold, fontSize: 15),
+                                      textAlign: TextAlign.right),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Text('${toPersianNum(d.participants)} شرکت‌کننده',
+                                    style: TextStyle(fontSize: 11, color: p.sub)),
+                                const SizedBox(width: 12),
+                                Text(d.date, style: TextStyle(fontSize: 11, color: p.sub)),
+                                const SizedBox(width: 12),
+                                Text(d.leader, style: TextStyle(fontSize: 11, color: p.sub)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  )),
             ],
           ),
-          const SizedBox(height: 8),
-          Text('فهرست جلسات مباحثه و گروه‌های فعال',
-              style: TextStyle(color: p.sub, fontSize: 13),
-              textAlign: TextAlign.right),
-          const SizedBox(height: 16),
-          ...AppStore.discussions.map((d) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: GestureDetector(
-                  onTap: () => _showDetail(context, d),
-                  child: AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: d.status == 'فعال' ? p.greenSoft : p.peach,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(d.status,
-                                  style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: d.status == 'فعال'
-                                          ? p.green
-                                          : const Color(0xFF9A6B00))),
-                            ),
-                            const Spacer(),
-                            Expanded(
-                              flex: 3,
-                              child: Text(d.topic,
-                                  style: TextStyle(
-                                      color: p.text,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15),
-                                  textAlign: TextAlign.right),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Text('${toPersianNum(d.participants)} شرکت‌کننده',
-                                style:
-                                    TextStyle(fontSize: 11, color: p.sub)),
-                            const SizedBox(width: 12),
-                            Text(d.date,
-                                style:
-                                    TextStyle(fontSize: 11, color: p.sub)),
-                            const SizedBox(width: 12),
-                            Text(d.leader,
-                                style:
-                                    TextStyle(fontSize: 11, color: p.sub)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              )),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -1649,7 +1490,7 @@ class MobahasatScreen extends StatelessWidget {
     final topic = TextEditingController();
     final leader = TextEditingController();
     final date = TextEditingController(text: formatJalali(Jalali.now()));
-    final participants = TextEditingController(text: '۱۰');
+    final participants = TextEditingController(text: '10');
 
     showModalBottomSheet(
       context: context,
@@ -1658,15 +1499,12 @@ class MobahasatScreen extends StatelessWidget {
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('مباحثه جدید',
-                style: TextStyle(
-                    color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text('مباحثه جدید', style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             _field(topic, 'موضوع مباحثه', p),
             const SizedBox(height: 10),
@@ -1710,15 +1548,11 @@ class MobahasatScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(d.topic,
-                style: TextStyle(
-                    color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(d.topic, style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
-            Text('مسئول: ${d.leader}',
-                style: TextStyle(color: p.sub)),
+            Text('مسئول: ${d.leader}', style: TextStyle(color: p.sub)),
             Text('تاریخ: ${d.date}', style: TextStyle(color: p.sub)),
-            Text('شرکت‌کنندگان: ${toPersianNum(d.participants)} نفر',
-                style: TextStyle(color: p.sub)),
+            Text('شرکت‌کنندگان: ${toPersianNum(d.participants)} نفر', style: TextStyle(color: p.sub)),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -1732,12 +1566,7 @@ class MobahasatScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: PrimaryBtn(
-                    label: 'بستن',
-                    onTap: () => Navigator.pop(ctx),
-                  ),
-                ),
+                Expanded(child: PrimaryBtn(label: 'بستن', onTap: () => Navigator.pop(ctx))),
               ],
             ),
           ],
@@ -1748,6 +1577,7 @@ class MobahasatScreen extends StatelessWidget {
 }
 
 // ==================== Tollab Screen ====================
+
 class TollabScreen extends StatefulWidget {
   const TollabScreen({super.key});
   @override
@@ -1759,146 +1589,123 @@ class _TollabScreenState extends State<TollabScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = P(AppStore.dark);
-    final filtered = AppStore.students
-        .where((s) => s.name.contains(query) || s.level.contains(query))
-        .toList();
+    return AnimatedBuilder(
+      animation: Listenable.merge([AppStore.rev, AppStore.darkNotifier]),
+      builder: (_, __) {
+        final p = P(AppStore.dark);
+        final filtered = AppStore.students
+            .where((s) => s.name.contains(query) || s.level.contains(query))
+            .toList();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text('طلاب',
-                    style: TextStyle(
-                        color: p.text,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.right),
-              ),
-              IconButton(
-                onPressed: () => _studentForm(context),
-                icon: Icon(Icons.add_circle, color: p.green, size: 30),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text('فهرست طلاب مدرسه با وضعیت حضور و پایه',
-              style: TextStyle(color: p.sub, fontSize: 13),
-              textAlign: TextAlign.right),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                  child: StatCard(
-                      label: 'کل طلاب',
-                      value: toPersianNum(AppStore.students.length))),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: StatCard(
-                      label: 'فعال',
-                      value: toPersianNum(AppStore.students
-                          .where((s) => s.status == 'فعال')
-                          .length))),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: StatCard(
-                      label: 'غیرفعال',
-                      value: toPersianNum(AppStore.students
-                          .where((s) => s.status == 'غیرفعال')
-                          .length))),
-            ],
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            onChanged: (v) => setState(() => query = v),
-            textAlign: TextAlign.right,
-            style: TextStyle(color: p.text),
-            decoration: InputDecoration(
-              hintText: 'جستجو در نام یا پایه...',
-              hintStyle: TextStyle(color: p.sub),
-              prefixIcon: Icon(Icons.search, color: p.sub),
-              filled: true,
-              fillColor: p.card,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: p.border)),
-              focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: p.green, width: 1.5)),
-            ),
-          ),
-          const SizedBox(height: 16),
-          ...filtered.map((s) {
-            final pct = (AppStore.computedAttendancePercent(s) * 100).round();
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: GestureDetector(
-                onTap: () => _studentDetail(context, s),
-                child: AppCard(
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: s.status == 'فعال' ? p.greenSoft : p.rose,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          s.name.isNotEmpty ? s.name[0] : '?',
-                          style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: s.status == 'فعال'
-                                  ? p.green
-                                  : Colors.red[700]),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(s.name,
-                                style: TextStyle(
-                                    color: p.text,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14)),
-                            const SizedBox(height: 4),
-                            Text('${s.level} • ${s.status}',
-                                style: TextStyle(
-                                    fontSize: 11, color: p.sub)),
-                          ],
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('${toPersianNum(pct)}٪',
-                              style: TextStyle(
-                                  color: p.text,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14)),
-                          const SizedBox(height: 4),
-                          Text('حضور',
-                              style: TextStyle(fontSize: 10, color: p.sub)),
-                        ],
-                      ),
-                    ],
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('طلاب',
+                        style: TextStyle(color: p.text, fontSize: 24, fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.right),
                   ),
+                  IconButton(
+                    onPressed: () => _studentForm(context),
+                    icon: Icon(Icons.add_circle, color: p.green, size: 30),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text('فهرست طلاب مدرسه با وضعیت حضور و پایه',
+                  style: TextStyle(color: p.sub, fontSize: 13),
+                  textAlign: TextAlign.right),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: StatCard(label: 'کل طلاب', value: toPersianNum(AppStore.students.length))),
+                  const SizedBox(width: 10),
+                  Expanded(child: StatCard(label: 'فعال',
+                      value: toPersianNum(AppStore.students.where((s) => s.status == 'فعال').length))),
+                  const SizedBox(width: 10),
+                  Expanded(child: StatCard(label: 'غیرفعال',
+                      value: toPersianNum(AppStore.students.where((s) => s.status == 'غیرفعال').length))),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                onChanged: (v) => setState(() => query = v),
+                textAlign: TextAlign.right,
+                style: TextStyle(color: p.text),
+                decoration: InputDecoration(
+                  hintText: 'جستجو در نام یا پایه...',
+                  hintStyle: TextStyle(color: p.sub),
+                  prefixIcon: Icon(Icons.search, color: p.sub),
+                  filled: true,
+                  fillColor: p.card,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: p.border)),
+                  focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: p.green, width: 1.5)),
                 ),
               ),
-            );
-          }),
-        ],
-      ),
+              const SizedBox(height: 16),
+              ...filtered.map((s) {
+                final pct = (AppStore.computedAttendancePercent(s) * 100).round();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GestureDetector(
+                    onTap: () => _studentDetail(context, s),
+                    child: AppCard(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44, height: 44,
+                            decoration: BoxDecoration(
+                              color: s.status == 'فعال' ? p.greenSoft : p.rose,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              s.name.isNotEmpty ? s.name[0] : '?',
+                              style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: s.status == 'فعال' ? p.green : Colors.red[700]),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(s.name, style: TextStyle(color: p.text, fontWeight: FontWeight.bold, fontSize: 14)),
+                                const SizedBox(height: 4),
+                                Text('${s.level} • ${s.status}', style: TextStyle(fontSize: 11, color: p.sub)),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text('${toPersianNum(pct)}٪',
+                                  style: TextStyle(color: p.text, fontWeight: FontWeight.bold, fontSize: 14)),
+                              const SizedBox(height: 4),
+                              Text('حضور', style: TextStyle(fontSize: 10, color: p.sub)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -1916,17 +1723,13 @@ class _TollabScreenState extends State<TollabScreen> {
           borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSt) => Padding(
-          padding: EdgeInsets.fromLTRB(
-              16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(existing == null ? 'افزودن طلبه' : 'ویرایش طلبه',
-                  style: TextStyle(
-                      color: p.text,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold)),
+                  style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               _field(name, 'نام و نام خانوادگی', p),
               const SizedBox(height: 10),
@@ -1983,17 +1786,12 @@ class _TollabScreenState extends State<TollabScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(s.name,
-                style: TextStyle(
-                    color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(s.name, style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text('${s.level} • ${s.status} • حضور: ${toPersianNum(pct)}٪',
                 style: TextStyle(color: p.sub)),
             const SizedBox(height: 16),
-            PrimaryBtn(
-              label: 'خروجی PDF پرونده',
-              onTap: () => exportStudentPdf(s),
-            ),
+            PrimaryBtn(label: 'خروجی PDF پرونده', onTap: () => exportStudentPdf(s)),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -2026,78 +1824,82 @@ class _TollabScreenState extends State<TollabScreen> {
 }
 
 // ==================== Settings Sheet ====================
+
 void showSettingsSheet(BuildContext context) {
-  final p = P(AppStore.dark);
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: p.card,
-    shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    backgroundColor: Colors.transparent,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setSt) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('تنظیمات',
-                style: TextStyle(
-                    color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      builder: (ctx, setSt) {
+        final p = P(AppStore.dark);
+        return Container(
+          decoration: BoxDecoration(
+            color: p.card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.all(20),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('تم تیره', style: TextStyle(color: p.text)),
-                Switch(
-                  value: AppStore.dark,
-                  activeColor: p.green,
-                  onChanged: (v) async {
-                    await AppStore.toggleDark();
-                    setSt(() {});
+                Text('تنظیمات', style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('تم تیره', style: TextStyle(color: p.text)),
+                    Switch(
+                      value: AppStore.dark,
+                      activeColor: p.green,
+                      onChanged: (v) async {
+                        await AppStore.toggleDark();
+                        setSt(() {});
+                      },
+                    ),
+                  ],
+                ),
+                Divider(color: p.border),
+                PrimaryBtn(
+                  label: 'خروجی پشتیبان (JSON)',
+                  onTap: () async {
+                    await AppStore.exportBackup();
+                    if (ctx.mounted) Navigator.pop(ctx);
                   },
                 ),
+                const SizedBox(height: 10),
+                OutlineBtn(
+                  label: 'بازیابی از فایل پشتیبان',
+                  onTap: () async {
+                    final ok = await AppStore.importBackup();
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                    }
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(ok ? 'بازیابی با موفقیت انجام شد' : 'فایلی انتخاب نشد'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+                OutlineBtn(label: 'بستن', onTap: () => Navigator.pop(ctx)),
               ],
             ),
-            const Divider(),
-            PrimaryBtn(
-              label: 'خروجی پشتیبان (JSON)',
-              onTap: () async {
-                await AppStore.exportBackup();
-              },
-            ),
-            const SizedBox(height: 10),
-            OutlineBtn(
-              label: 'بازیابی از فایل پشتیبان',
-              onTap: () async {
-                final ok = await AppStore.importBackup();
-                if (ctx.mounted) {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(ok
-                          ? 'بازیابی با موفقیت انجام شد'
-                          : 'فایلی انتخاب نشد'),
-                    ),
-                  );
-                }
-              },
-            ),
-            const SizedBox(height: 10),
-            OutlineBtn(
-              label: 'بستن',
-              onTap: () => Navigator.pop(ctx),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     ),
   );
 }
 
 // ==================== Reusable Widgets ====================
-Widget _field(TextEditingController ctrl, String hint, P p,
-    {bool number = false}) {
+
+Widget _field(TextEditingController ctrl, String hint, P p, {bool number = false}) {
   return TextField(
     controller: ctrl,
     textAlign: TextAlign.right,
@@ -2123,8 +1925,7 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final Color? bg;
   final bool border;
-  const AppCard(
-      {super.key, required this.child, this.bg, this.border = true});
+  const AppCard({super.key, required this.child, this.bg, this.border = true});
 
   @override
   Widget build(BuildContext context) {
@@ -2157,9 +1958,7 @@ class StatCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(value,
-              style: TextStyle(
-                  color: p.text, fontSize: 24, fontWeight: FontWeight.bold)),
+          Text(value, style: TextStyle(color: p.text, fontSize: 24, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Text(label, style: TextStyle(fontSize: 12, color: p.sub)),
         ],
@@ -2171,21 +1970,17 @@ class StatCard extends StatelessWidget {
 class TintedStat extends StatelessWidget {
   final String value, label;
   final Color bg;
-  const TintedStat(
-      {super.key, required this.value, required this.label, required this.bg});
+  const TintedStat({super.key, required this.value, required this.label, required this.bg});
 
   @override
   Widget build(BuildContext context) {
     final p = P(AppStore.dark);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
-          Text(value,
-              style: TextStyle(
-                  color: p.text, fontSize: 20, fontWeight: FontWeight.bold)),
+          Text(value, style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Text(label, style: TextStyle(fontSize: 12, color: p.sub)),
         ],
@@ -2212,8 +2007,7 @@ class OutlineBtn extends StatelessWidget {
           border: Border.all(color: p.green),
         ),
         alignment: Alignment.center,
-        child: Text(label,
-            style: TextStyle(color: p.text, fontWeight: FontWeight.bold)),
+        child: Text(label, style: TextStyle(color: p.text, fontWeight: FontWeight.bold)),
       ),
     );
   }
@@ -2233,10 +2027,38 @@ class PrimaryBtn extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-            color: p.green, borderRadius: BorderRadius.circular(14)),
+            color: p.greenBtn, borderRadius: BorderRadius.circular(14)),
         alignment: Alignment.center,
-        child: const Text('',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        child: Text(label,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      ),
+    );
+  }
+}
+
+class SegmentTab extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const SegmentTab({super.key, required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = P(AppStore.dark);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: selected ? p.greenBtn : p.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: selected ? p.greenBtn : p.border),
+        ),
+        alignment: Alignment.center,
+        child: Text(label,
+            style: TextStyle(
+                color: selected ? Colors.white : p.text,
+                fontWeight: FontWeight.bold)),
       ),
     );
   }
